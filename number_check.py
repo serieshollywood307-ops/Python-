@@ -1,9 +1,15 @@
-i=int(input("Enter your number :-"))
-try:
-    while i<=5:
-        print("okk") 
-    i=i+1
-    if i>=5:
-         print("Number sahi h")
-except KeyboardInterrupt:
-    print("Karya beech mein hi roks gya")
+def main():
+    try:
+        number = int(input("Enter your number: ").strip())
+    except ValueError:
+        print("Please enter a valid whole number.")
+        return
+
+    if number <= 5:
+        print("okk")
+    else:
+        print("Number sahi h")
+
+
+if __name__ == "__main__":
+    main()

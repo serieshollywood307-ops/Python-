@@ -1,30 +1,30 @@
+import errno
 import socket
-import sys
-import time
 
-user_ip = input("Enter the website name :- ")
+PORTS_TO_CHECK = [50, 5050, 80, 8080, 21, 20, 443, 3306]
 
-port_num = [50, 5050, 80, 8080, 21, 20, 443, 3306]
 
-for port in port_num:
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.settimeout(0.9)
-    
-    result = s.connect_ex((user_ip, port))
+def main():
+    host = input("Enter a host you own or are authorized to test: ").strip()
+    if not host:
+        print("Please enter a host name or IP address.")
+        return
+    print("Only scan systems for which you have explicit permission.")
 
-    if result == 0:
-        print(f"\n[+] The {port} port is OPEN!")
-        
+    for port in PORTS_TO_CHECK:
         try:
-            for port in port_num:
-                s.send(b"HEAD / HTTP/1.1\r\nHost: " + user_ip.encode() + b"\r\n\r\n")
-            
-            banner = s.recv(1024)
-            print(f"    Banner: {banner.decode('utf-8', errors='ignore').strip()}")
-        except:
-            print("    Banner: Could not grab banner (No initial response or timeout)")
+            with socket.create_connection((host, port), timeout=1.0):
+                print(f"[+] Port {port} is open.")
+        except ConnectionRefusedError:
+            print(f"[-] Port {port} is closed.")
+        except socket.timeout:
+            print(f"[?] Port {port}: connection timed out; status is unknown.")
+        except OSError as error:
+            if error.errno == errno.ECONNREFUSED:
+                print(f"[-] Port {port} is closed.")
+            else:
+                print(f"[?] Port {port}: could not determine status ({error}).")
 
-    else:
-        print(f"[-] The {port} port is closed")
 
-s.close()
+if __name__ == "__main__":
+    main()

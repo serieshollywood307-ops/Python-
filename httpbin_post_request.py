@@ -1,37 +1,34 @@
 import requests
 
-# 1. Server URL (httpbin.org ek free testing server hai)
-url = "https://httpbin.org/post"
-
-# 2. Custom Headers (Server ko bata rahe hain ki hum JSON bhej rahe hain aur custom User-Agent set kar rahe hain)
-headers = {
+URL = "https://httpbin.org/post"
+HEADERS = {
     "Content-Type": "application/json",
-    "User-Agent": "MyTermuxApp/1.0",
-    "Authorization": "Bearer my_secret_token_123"
+    "User-Agent": "ExampleTermuxApp/1.0",
+}
+PAYLOAD = {
+    "username": "example_user",
+    "role": "example",
+    "skills": ["python", "networking"],
 }
 
-# 3. Payload (Jo Data hum server ko bhejna chahte hain)
-payload = {
-    "username": "shivansh",
-    "role": "admin",
-    "skills": ["python", "networking"]
-}
 
-try:
-    # 4. POST Request bhej rahe hain (json=payload parameter automatic dict ko JSON string banata hai)
-    response = requests.post(url, json=payload, headers=headers, timeout=5)
+def main():
+    try:
+        response = requests.post(URL, json=PAYLOAD, headers=HEADERS, timeout=10)
+        response.raise_for_status()
+        result = response.json()
+    except requests.exceptions.RequestException:
+        print("The test request failed. Check the network and try again.")
+        return
+    except ValueError:
+        print("The test server returned invalid JSON.")
+        return
 
-    if response.status_code == 200:
-        print("=== RESPONSE FROM SERVER ===")
-        res_data = response.json()
-        
-        # httpbin server dikhata hai ki usko humare dwara kya received hua
-        print("[+] Sent Headers :", res_data.get("headers"))
-        print("[+] Sent Data    :", res_data.get("json"))
-        print("============================")
-    else:
-        print(f"[!] Server Error Code: {response.status_code}")
+    print("=== RESPONSE FROM SERVER ===")
+    print("Sent headers:", result.get("headers"))
+    print("Sent data:", result.get("json"))
+    print("============================")
 
-except requests.exceptions.ConnectionError:
-    print("[!] Internet Connection Error!")
 
+if __name__ == "__main__":
+    main()

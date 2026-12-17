@@ -1,14 +1,15 @@
-# 1. Function Definition
 def check_even_odd(number):
-    if number % 2 == 0:
-        return "Even Number"
-    else:
-        return "Odd Number"
+    return "Even Number" if number % 2 == 0 else "Odd Number"
 
-# 2. Input ko int() me convert karke bheja
-user_num = int(input("Enter the number: "))
 
-# 3. Function Call
-a = check_even_odd(user_num)
-print(a)
+def main():
+    try:
+        user_num = int(input("Enter the number: ").strip())
+    except ValueError:
+        print("Please enter a valid whole number.")
+        return
+    print(check_even_odd(user_num))
 
+
+if __name__ == "__main__":
+    main()

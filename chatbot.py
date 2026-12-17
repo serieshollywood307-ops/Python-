@@ -1,6 +1,12 @@
-print("----HELLO BROTHER I'M A CHATBOT------")
+def main():
+    print("---- HELLO, I'M A CHATBOT ----")
+    feeling = input("Hello, how are you? ").strip().lower()
+    if feeling == "good":
+        print("Glad to hear it!")
+    else:
+        print("I hope your day gets better.")
+    input("What else is going on? ")
 
-BOB:input("Hello bro how are you")
-if BOB=="good":
-    print("Acha bhai aur kya ho rha")
-Bob:input("aur bro")
+
+if __name__ == "__main__":
+    main()

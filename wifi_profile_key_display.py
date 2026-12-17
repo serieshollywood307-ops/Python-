@@ -1,25 +1,47 @@
+import os
 import subprocess
 
-profiles subprocess.check_output("netsh wlan show profiles",
 
-shell=True).decode()
+def main():
+    if os.name != "nt":
+        print("This example uses Windows netsh and only runs on Windows.")
+        return
 
-names [line.split(":")[1].strip()
+    try:
+        result = subprocess.run(
+            ["netsh", "wlan", "show", "profiles"],
+            check=True,
+            capture_output=True,
+            text=True,
+            errors="replace",
+        )
+    except (OSError, subprocess.CalledProcessError):
+        print("Could not retrieve saved Wi-Fi profile names.")
+        return
 
-for line in profiles.split("\n") if "All User Profile" in line]
+    profiles = []
+    for line in result.stdout.splitlines():
+        if "All User Profile" in line and ":" in line:
+            profiles.append(line.split(":", 1)[1].strip())
 
-for i, n in enumerate (names, 1):
+    if not profiles:
+        print("No saved Wi-Fi profiles were found.")
+        return
 
-print(f"[{i}] {n}")
+    for index, profile in enumerate(profiles, start=1):
+        print(f"[{index}] {profile}")
+    try:
+        choice = int(input("Choose a profile number: ").strip())
+    except ValueError:
+        print("Please enter a whole-number selection.")
+        return
+    if not 1 <= choice <= len(profiles):
+        print("Selection is outside the displayed range.")
+        return
 
-chint(input("\nChoose WiFi number: "))
-
-wifi names [ch - 1]
-
+    print(f"Selected profile: {profiles[choice - 1]}")
+    print("Saved Wi-Fi passwords are not displayed by this script.")
 
 
-result = subprocess.check_output(
-
-f"netsh wlan show profile \"{wifi}\" key=clear", shell=True).decode()
-
-print("\n" + result)
+if __name__ == "__main__":
+    main()

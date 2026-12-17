@@ -1,16 +1,16 @@
-# 1. PEHLE FUNCTION BANAYA (Peeche ka logic)
+from getpass import getpass
+
+
 def check_password(password):
     if len(password) >= 8:
-        return "Strong Password! 🔥"
-    else:
-        return "Weak Password! At least 8 characters chahiye. ❌"
+        return "Meets the 8-character minimum; length alone does not prove strength."
+    return "Does not meet the 8-character minimum."
 
-# 2. AB MAIN PROGRAM ME USE KAR RAHE HAIN
-user_input = input("Apna password daalo: ")
 
-# Function ko call kiya aur result Variable me store kiya
-result = check_password(user_input)
+def main():
+    user_input = getpass("Enter a password (input is hidden): ")
+    print(check_password(user_input))
 
-# Final Result print kar diya
-print(result)
 
+if __name__ == "__main__":
+    main()

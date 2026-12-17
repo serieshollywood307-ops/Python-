@@ -1,64 +1,71 @@
+import asyncio
 import logging
+import os
+import re
+
 import requests
 from bs4 import BeautifulSoup
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
-# Telegram BotFather se mila token yahan dalein
-BOT_TOKEN = "8285571985:AAEQUXPzSm1vhgan0vsIRRA1-JQDHGRZmCI"
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+VEHICLE_NUMBER_PATTERN = re.compile(r"^[A-Z0-9]{7,12}$")
+
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "🏎 **Vehicle Info Bot Ready!**\n\n"
-        "Kisi bhi gadi ka number bhejein (e.g., `UP31AB1234` ya `DL01A1234`):",
-        parse_mode="Markdown"
-    )
+    if update.effective_message:
+        await update.effective_message.reply_text(
+            "Vehicle lookup is provided by a third party (carinfo.app). "
+            "Only send a registration number you are authorized to look up."
+        )
+
 
 async def fetch_vehicle_details(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    veh_num = update.message.text.strip().upper().replace(" ", "").replace("-", "")
-    await update.message.reply_text(f"🔍 Searching details for **{veh_num}**...", parse_mode="Markdown")
+    message = update.effective_message
+    if message is None or not message.text:
+        return
 
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
-    }
+    vehicle_number = re.sub(r"[\s-]", "", message.text).upper()
+    if not VEHICLE_NUMBER_PATTERN.fullmatch(vehicle_number):
+        await message.reply_text("Please enter a valid vehicle registration number using letters and digits only.")
+        return
 
-    # Public RTO Info Provider Web Scraping Endpoint
-    url = f"https://www.carinfo.app/rc-details/{veh_num}"
+    await message.reply_text(f"Searching for {vehicle_number} via carinfo.app…")
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; VehicleInfoBot/1.0)"}
+    url = f"https://www.carinfo.app/rc-details/{vehicle_number}"
 
     try:
-        res = requests.get(url, headers=headers, timeout=10)
-        
-        if res.status_code == 200:
-            soup = BeautifulSoup(res.text, 'html.parser')
-            
-            # Webpage se data parse karne ki koshish
-            rows = soup.find_all("div", class_="rc-detail-card") # Scraper structure
-            
-            if not rows:
-                # Alternate Public Fallback Response
-                response_text = (
-                    f"📋 **Vehicle Number:** `{veh_num}`\n\n"
-                    f"⚠️ *Direct info scrape blocks detected on public portal.*\n"
-                    f"Official RTO policy se privacy rehti hai, isliye RapidAPI free key best kam karti hai."
-                )
-            else:
-                details = []
-                for row in rows:
-                    details.append(row.text.strip())
-                response_text = "\n".join(details)
+        response = await asyncio.to_thread(
+            requests.get, url, headers=headers, timeout=(5, 10)
+        )
+        response.raise_for_status()
+    except requests.exceptions.RequestException:
+        await message.reply_text("The lookup service could not be reached. Please try again later.")
+        return
 
-            await update.message.reply_text(response_text, parse_mode="Markdown")
-        else:
-            await update.message.reply_text("❌ Gadi ka record nahi mila ya number galat hai.")
+    soup = BeautifulSoup(response.text, "html.parser")
+    rows = soup.find_all("div", class_="rc-detail-card")
+    if not rows:
+        await message.reply_text(
+            "No details were available. The provider may block automated lookups or have changed its page."
+        )
+        return
 
-    except Exception as e:
-        await update.message.reply_text("⚠️ Request timeout ya network error. Dobara try karein.")
+    details = [row.get_text(" ", strip=True) for row in rows]
+    details = [detail for detail in details if detail]
+    await message.reply_text("\n".join(details) if details else "No vehicle details were returned.")
 
-if __name__ == "__main__":
+
+def main():
+    if not BOT_TOKEN:
+        raise SystemExit("Set TELEGRAM_BOT_TOKEN in the environment before starting the bot.")
+    logging.basicConfig(level=logging.INFO)
     app = ApplicationBuilder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, fetch_vehicle_details))
-    
-    print("Bot chalu ho gaya hai...")
+    print("Bot is starting…")
     app.run_polling()
 
+
+if __name__ == "__main__":
+    main()

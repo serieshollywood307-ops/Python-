@@ -1,13 +1,26 @@
-import os
+from pathlib import Path
 
-ab = input("\n Enter the File name you want to extract:- ")
 
-# Pehle check karo file hai bhi ya nahi
-if os.path.exists(ab):
-    # File ko open karke padho
-    with open(ab, 'r') as file:
-        data = file.read()
-        print("\n--- File ka Data ---\n")
-        print(data)
-else:
-    print("File nahi mili!")
+def main():
+    raw_path = input("Enter the file name or path to read: ").strip()
+    if not raw_path:
+        print("Please enter a file path.")
+        return
+
+    path = Path(raw_path).expanduser()
+    if not path.is_file():
+        print("File not found or the path is not a regular file.")
+        return
+
+    try:
+        data = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        print(f"Could not read the file: {error}")
+        return
+
+    print("\n--- File contents ---\n")
+    print(data)
+
+
+if __name__ == "__main__":
+    main()
